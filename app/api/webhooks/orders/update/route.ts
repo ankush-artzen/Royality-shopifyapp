@@ -1,25 +1,3 @@
-// import { NextRequest, NextResponse } from "next/server";
-// import prisma from "@/lib/db/prisma-connect";
-// import { createRoyaltyTransactionForOrder } from "@/lib/helper/createRoyaltyTransactionForOrder";
-// import { convertCurrency } from "@/lib/config/currency-utils";
-
-// export async function POST(req: NextRequest) {
-//   try {
-//     console.log("✅ Orders Updated webhook hit", new Date().toISOString());
-
-//     const shop = req.headers.get("x-shopify-shop-domain");
-//     if (!shop) {
-//       return NextResponse.json(
-//         { success: false, message: "Missing shop header" },
-//         { status: 400 },
-//       );
-//     }
-
-//     const body = await req.json();
-//     const orderId = body.id?.toString();
-//     const orderName = body.name;
-//     const currency = body.currency || "USD";
-//     const storeCurrency = body.presentment_currency || currency;
 import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { generatedSignature } from "@/lib/helper/hmacSignature";
@@ -34,6 +12,13 @@ export async function POST(req: NextRequest) {
   console.log("Orders webhook hit at", new Date().toISOString());
 
   try {
+  //   const rawShop =
+  //   req.headers.get("x-shopify-shop-domain") ||
+  //   new URL(req.url).searchParams.get("shop");
+
+  // if (!rawShop) throw new Error("Missing shop");
+
+  // const shop = rawShop.replace(/^https?:\/\//, "");
     const shop = req.headers.get("x-shopify-shop-domain");
     const hmacHeader = req.headers.get("x-shopify-hmac-sha256")?.trim();
     const topic = req.headers.get("x-shopify-topic") || "unknown";
@@ -69,21 +54,6 @@ export async function POST(req: NextRequest) {
     const digestsMatch =
       sameLength && crypto.timingSafeEqual(headerBuf, expectedBuf);
 
-    console.log(
-      " Shopify HMAC header (base64, trimmed):",
-      hmacHeader?.slice(0, 12) + "...",
-    );
-    console.log(
-      " Local digest (base64, trimmed):",
-      expectedBase64?.slice(0, 12) + "...",
-    );
-    console.log(
-      " HMAC compare — same length:",
-      sameLength,
-      "match:",
-      digestsMatch,
-    );
-
     if (!digestsMatch) {
       console.error(" HMAC mismatch — unauthorized webhook");
       return NextResponse.json(
@@ -101,7 +71,10 @@ export async function POST(req: NextRequest) {
     const orderId = body.id?.toString();
     const orderName = body.name;
     const currency = body.currency || "USD";
+    const createdAt = new Date(body.created_at);
     const storeCurrency = body.presentment_currency || currency;
+    const lineItemIds = body.line_items.map((li: any) => li.id?.toString());
+    console.log("lineItem___-----------------", lineItemIds);
 
     console.log(" Incoming order update:", {
       id: orderId,
@@ -109,19 +82,11 @@ export async function POST(req: NextRequest) {
       fulfillment_status: body.fulfillment_status,
     });
 
-    // Only process paid & fulfilled orders
-    if (
-      body.financial_status !== "paid" ||
-      body.fulfillment_status !== "fulfilled"
-    ) {
-      console.log(
-        ` Skipping order ${orderId} → financial_status=${body.financial_status}, fulfillment_status=${body.fulfillment_status}`,
-      );
-      return NextResponse.json({
-        success: true,
-        message: `Skipping order ${orderId} until paid + fulfilled`,
-      });
-    }
+    const existingOrder = await prisma.royaltyOrder.findUnique({
+      where: { shop_orderId: { shop, orderId } },
+    });
+
+    console.log("existing********ordeer**************", !!existingOrder);
 
     const productIds: string[] = body.line_items
       ?.map((item: ShopifyLineItem) => item.product_id?.toString())
@@ -135,6 +100,465 @@ export async function POST(req: NextRequest) {
     }
 
     const productIdGids = productIds.map((id) => `gid://shopify/Product/${id}`);
+    let newLineItems: any[] = [];
+
+    if (!existingOrder) {
+      const result = await prisma.$transaction(
+        async (tx) => {
+          // Get royalty config
+          const allRoyalties = await tx.productRoyalty.findMany({
+            where: {
+              shop,
+              // inArchive: false,
+              OR: [
+                { shopifyId: { in: productIds } },
+                { shopifyId: { in: productIdGids } },
+              ],
+            },
+          });
+
+          const royaltiesMap = new Map<string, typeof allRoyalties>();
+          allRoyalties.forEach((royalty) => {
+            const numericId = royalty.shopifyId.includes("gid://")
+              ? royalty.shopifyId.replace("gid://shopify/Product/", "")
+              : royalty.shopifyId;
+
+            if (!royaltiesMap.has(numericId)) royaltiesMap.set(numericId, []);
+            royaltiesMap.get(numericId)!.push(royalty);
+          });
+
+          const lineItemsToAdd: any[] = [];
+          const royaltyUpdates: Array<{
+            id: string;
+            quantity: number;
+            amount: number;
+          }> = [];
+
+          // Process line items
+          for (const item of body.line_items) {
+            const productId = item.product_id?.toString();
+
+            if (!productId) continue;
+
+            // const royalties = royaltiesMap.get(productId) || [];
+            // if (!royalties.length) continue;
+            // const royalties = (royaltiesMap.get(productId) || []).filter(
+            //   (r) => !r.inArchive,
+            // );
+            const royalties = royaltiesMap.get(productId) || [];
+            if (!royalties.length) continue;
+            if (!royalties.length) continue;
+
+            const quantity = item.quantity;
+            const unitPrice = parseFloat(item.price);
+            const lineTotal = unitPrice * quantity;
+
+            for (const royalty of royalties) {
+              // Calculate royalty in original currency
+              const royaltyAmount = (lineTotal * royalty.royality) / 100;
+
+              // Convert to store currency if different
+              let storeRoyaltyAmount = royaltyAmount;
+              if (currency !== storeCurrency) {
+                storeRoyaltyAmount = await convertCurrency(
+                  royaltyAmount,
+                  currency,
+                  storeCurrency,
+                );
+              }
+
+              // Convert unit price to store currency if different
+              let storeUnitPrice = unitPrice;
+              if (currency !== storeCurrency) {
+                storeUnitPrice = await convertCurrency(
+                  unitPrice,
+                  currency,
+                  storeCurrency,
+                );
+              }
+
+              lineItemsToAdd.push({
+                lineItemId: item.id?.toString(),
+                productId: royalty.productId,
+                title: item.title,
+                variantId: item.variant_id?.toString() || "",
+                variantTitle: item.variant_title || null,
+                designerId: royalty.designerId,
+                productRoyaltyAmount: storeRoyaltyAmount,
+                quantity,
+                unitPrice: storeUnitPrice,
+                royaltyPercentage: royalty.royality,
+              });
+
+              royaltyUpdates.push({
+                id: royalty.id,
+                quantity,
+                amount: storeRoyaltyAmount,
+              });
+            }
+          }
+
+          if (lineItemsToAdd.length === 0) return null;
+          for (const li of lineItemsToAdd) {
+            if (li.designerId && li.royaltyPercentage !== undefined) {
+              await tx.notification.create({
+                data: {
+                  type: "royalty_order",
+                  message: `Order created for "${shop}" product Name  "${li.title}" at ${li.royaltyPercentage}% royalty`,
+                  shop,
+                  designerId: li.designerId,
+                },
+              });
+              console.log(
+                `royalty notification created for ${li.title} (Designer: ${li.designerId})`,
+              );
+            }
+          }
+
+          // Update product royalties
+          await Promise.all(
+            royaltyUpdates.map(async (update) => {
+              const productRoyalty = await tx.productRoyalty.findUnique({
+                where: { id: update.id },
+              });
+
+              // Force TypeScript to treat totalRoyaltyEarned as object
+              const prev = (productRoyalty?.totalRoyaltyEarned as {
+                amount: number;
+                currency: string;
+                usdAmount: number;
+              }) || { amount: 0, currency: storeCurrency, usdAmount: 0 };
+
+              // Convert current royalty to USD
+              // const usdAmount = await convertCurrency(
+              //   update.amount,
+              //   storeCurrency,
+              //   "USD",
+              // );
+              const usdAmount =
+                storeCurrency === "USD"
+                  ? update.amount
+                  : await convertCurrency(update.amount, storeCurrency, "USD");
+
+              const newTotal = {
+                amount: prev.amount + update.amount,
+                currency: storeCurrency,
+                usdAmount: prev.usdAmount + usdAmount,
+              };
+
+              return tx.productRoyalty.update({
+                where: { id: update.id },
+                data: {
+                  totalSold: { increment: update.quantity },
+                  totalRoyaltyEarned: newTotal,
+                },
+              });
+            }),
+          );
+
+          const calculatedRoyaltyAmount = lineItemsToAdd.reduce(
+            (sum, li) => sum + li.productRoyaltyAmount,
+            0,
+          );
+
+          // Convert royalty amount to USD
+          let convertedcurrencyamountroyality = calculatedRoyaltyAmount;
+          if (storeCurrency !== "USD") {
+            convertedcurrencyamountroyality = await convertCurrency(
+              calculatedRoyaltyAmount,
+              storeCurrency,
+              "USD",
+            );
+          }
+
+          // Calculate total order amount
+          const totalOrderAmount = body.line_items.reduce(
+            (sum: number, li: any) => sum + parseFloat(li.price) * li.quantity,
+            0,
+          );
+
+          // Convert order total to store currency
+          let orderProductTotalAmount = totalOrderAmount;
+          if (currency !== storeCurrency) {
+            orderProductTotalAmount = await convertCurrency(
+              totalOrderAmount,
+              currency,
+              storeCurrency,
+            );
+          }
+
+          return tx.royaltyOrder.create({
+            data: {
+              shop,
+              orderId,
+              orderName,
+              currency,
+              lineItem: lineItemsToAdd,
+              calculatedRoyaltyAmount,
+              convertedCurrencyAmountRoyality: convertedcurrencyamountroyality,
+              orderProductTotalAmount,
+              createdAt,
+            },
+          });
+        },
+        { timeout: 20000, maxWait: 20000 },
+      );
+    } else {
+      console.log("existing**********************");
+
+      const existingLineItemIds: string[] =
+        (existingOrder?.lineItem
+          ?.map((item) => item.lineItemId?.toString())
+          .filter(Boolean) as string[]) || [];
+
+      // console.log(
+      //   ` Existing lineItem IDs in order ${orderId}:`,
+      //   existingLineItemIds,
+      // );
+
+      const incomingLineItemIds: string[] = body.line_items
+        ?.map(
+          (item: ShopifyLineItem) =>
+            item.id?.toString() || item.line_item_id?.toString(),
+        )
+        .filter(Boolean) as string[];
+
+      // console.log(` Incoming lineItem IDs from webhook:`, incomingLineItemIds);
+
+      // Find new lineItem IDs that don't exist in current order
+      const newLineItemIds = incomingLineItemIds.filter(
+        (id) => !existingLineItemIds.includes(id),
+      );
+
+      if (newLineItemIds.length) {
+        // console.log(
+        //   ` Found ${newLineItemIds.length} new line items:`,
+        //   newLineItemIds,
+        // );
+
+        // Process only the new line items
+        const newLineItems = body.line_items.filter((item: ShopifyLineItem) => {
+          const lineItemId =
+            item.id?.toString() || item.line_item_id?.toString();
+          return lineItemId && newLineItemIds.includes(lineItemId);
+        });
+        if (!newLineItems.length) {
+          // console.log("✅ No new line items found");
+          return NextResponse.json({ success: true });
+        }
+
+        // console.log(
+        //   "Processing new line items:",
+        //   newLineItems.map((li: any) => ({
+        //     lineItemId: li.id || li.line_item_id,
+        //     productId: li.product_id,
+        //     variantId: li.variant_id,
+        //     title: li.title,
+        //   })),
+        // );
+
+        // Now process these newLineItems...
+      }
+      // Find new variant IDs that don't exist in current order
+      // const newVariantIds = incomingVariantIds.filter(
+      //   (id) => !existingVariantIds.includes(id),
+      // );
+      /* ---------------------------------------------------- */
+      /* 🔎 EXISTING ORDER LINE ITEM MAP (BY lineItemId) */
+      /* ---------------------------------------------------- */
+      const existingLineItemMap = new Map(
+        (existingOrder?.lineItem || []).map((li) => [
+          li.lineItemId?.toString(),
+          li,
+        ]),
+      );
+
+      /* ---------------------------------------------------- */
+      /* 🆕 NEW LINE ITEMS (NOT IN DB) */
+      /* ---------------------------------------------------- */
+      const newLineItems = body.line_items.filter((item: any) => {
+        const lineItemId = item.id?.toString();
+        return lineItemId && !existingLineItemMap.has(lineItemId);
+      });
+
+      // console.log("newLineItems", newLineItems);
+      const updatedLineItemsArray = body.line_items.filter(
+        (item: { id: { toString: () => any }; quantity: any; price: any }) => {
+          const lineItemId = item.id?.toString();
+          if (!lineItemId || !existingLineItemIds.includes(lineItemId))
+            return false;
+
+          const existingItem = existingOrder.lineItem.find(
+            (li) => li.lineItemId?.toString() === lineItemId,
+          );
+          if (!existingItem) return false;
+
+          return (
+            Number(item.quantity) !== Number(existingItem.quantity) ||
+            Number(item.price) !== Number(existingItem.unitPrice)
+          );
+        },
+      );
+
+      // console.log(
+      //   "🔄 Updated line items (quantity/price changed):",
+      //   updatedLineItemsArray.length,
+      // );
+
+      /* ---------------------------------------------------- */
+      if (!newLineItems.length && !updatedLineItemsArray.length) {
+        // console.log("✅ No new or updated line items");
+      }
+      const newlineItemIds = body.line_items
+        .filter((item: ShopifyLineItem) => {
+          const lineItemId = item.id?.toString();
+          if (!lineItemId) return false;
+
+          const existing = existingOrder.lineItem.find(
+            (li) => li.lineItemId?.toString() === lineItemId,
+          );
+
+          if (!existing) return true;
+
+          if (
+            Number(item.quantity) !== Number(existing.quantity) ||
+            Number(item.price) !== Number(existing.unitPrice)
+          ) {
+            return true;
+          }
+
+          return false;
+        })
+        .map((item: ShopifyLineItem) => item.id!.toString());
+
+      if (newlineItemIds.length) {
+        console.log("*****************new", newlineItemIds);
+
+        // Filter items by their line item ID
+        const lineItemsToProcess = body.line_items?.filter(
+          (item: ShopifyLineItem) =>
+            item.id && newlineItemIds.includes(item.id.toString()),
+        );
+
+        const productIds: string[] = lineItemsToProcess.map(
+          (item: ShopifyLineItem) => item.product_id?.toString(),
+        );
+
+        console.log("*****************new productIds", productIds);
+
+        const allRoyalties = await prisma.productRoyalty.findMany({
+          where: {
+            shop,
+            // inArchive: false,
+            OR: [
+              { shopifyId: { in: productIds } },
+              { shopifyId: { in: productIdGids } },
+            ],
+          },
+        });
+
+        if (allRoyalties.length) {
+          // console.log("allroyalties**********", allRoyalties);
+
+          const lineItems = [...existingOrder.lineItem];
+          let totalOrderAmount = existingOrder?.orderProductTotalAmount || 0;
+          let totalRoyaltyAmount = existingOrder.calculatedRoyaltyAmount || 0;
+
+          for (const royalty of allRoyalties) {
+            const matchedItems = lineItemsToProcess.filter(
+              (item: ShopifyLineItem) =>
+                item.product_id?.toString() === royalty.productId.toString(),
+            );
+
+            for (const item of matchedItems) {
+              const quantity = Number(item.quantity) || 0;
+              const unitPrice = Number(item.price) || 0;
+              const lineTotal = unitPrice * quantity;
+
+              const royaltyAmount = (lineTotal * royalty.royality) / 100;
+
+              let storeRoyaltyAmount = royaltyAmount;
+              if (currency !== storeCurrency) {
+                storeRoyaltyAmount = await convertCurrency(
+                  royaltyAmount,
+                  currency,
+                  storeCurrency,
+                );
+              }
+
+              totalOrderAmount += lineTotal;
+              totalRoyaltyAmount += storeRoyaltyAmount;
+
+              lineItems.push({
+                lineItemId: item.id.toString(),
+                productId: royalty.productId,
+                title: royalty.title,
+                variantId: item.variant_id?.toString() || "",
+                variantTitle: item.variant_title || "",
+                designerId: royalty.designerId,
+                productRoyaltyAmount: storeRoyaltyAmount,
+                quantity,
+                unitPrice,
+                royaltyPercentage: royalty.royality,
+              });
+            }
+          }
+
+          let convertedCurrencyAmountRoyality = totalRoyaltyAmount;
+          let orderProductTotalAmount = totalOrderAmount;
+          if (storeCurrency !== "USD") {
+            convertedCurrencyAmountRoyality = await convertCurrency(
+              totalRoyaltyAmount,
+              storeCurrency,
+              "USD",
+            );
+          }
+
+          console.log("*currency", currency, storeCurrency);
+
+          if (currency !== storeCurrency) {
+            // Only convert for new items, or if this is a new order
+            orderProductTotalAmount = await convertCurrency(
+              totalOrderAmount,
+              currency,
+              storeCurrency,
+            );
+          }
+
+          // console.log({
+          //   lineItem: lineItems,
+          //   calculatedRoyaltyAmount: totalRoyaltyAmount,
+          //   convertedCurrencyAmountRoyality,
+          //   orderProductTotalAmount,
+          //   currency: storeCurrency,
+          // });
+
+          await prisma.royaltyOrder.update({
+            where: { shop_orderId: { shop, orderId } },
+            data: {
+              lineItem: lineItems,
+              calculatedRoyaltyAmount: totalRoyaltyAmount,
+              convertedCurrencyAmountRoyality,
+              orderProductTotalAmount,
+              currency: storeCurrency,
+            },
+          });
+        }
+      }
+    }
+
+    if (
+      body.financial_status !== "paid" ||
+      body.fulfillment_status !== "fulfilled"
+    ) {
+      console.log(
+        ` Skipping order ${orderId} → financial_status=${body.financial_status}, fulfillment_status=${body.fulfillment_status}`,
+      );
+      return NextResponse.json({
+        success: true,
+        message: `Skipping order ${orderId} until paid + fulfilled`,
+      });
+    }
 
     const allRoyalties = await prisma.productRoyalty.findMany({
       where: {
@@ -206,6 +630,8 @@ export async function POST(req: NextRequest) {
         lineItemsToAdd.push({
           productId: royalty.productId,
           title: item.title,
+          lineItemId: item.id?.toString(),
+
           variantId: item.variant_id?.toString() || "",
           variantTitle: item.variant_title || "",
           designerId: royalty.designerId,
@@ -248,6 +674,8 @@ export async function POST(req: NextRequest) {
             orderId,
             orderName,
             productId: li.productId,
+            variantId: li.variantId,
+            lineItemId: li.lineItemId,
             description: `Royalty payment for order ${orderName} - ${li.title}`,
             price: li.productRoyaltyAmount.store,
             currency: storeCurrency,
@@ -255,15 +683,15 @@ export async function POST(req: NextRequest) {
             designerId: li.designerId,
             shopifyTransactionChargeId: "",
           });
-          console.log(` Created transaction for ${li.title}`);
+          // console.log(` Created transaction for ${li.title}`);
         } catch (error: any) {
           if (
             error.message?.includes("already exists") ||
             error.message?.includes("Transaction already exists")
           ) {
-            console.log(
-              `⚠️ Transaction already exists for ${li.title} → Skipping`,
-            );
+            // console.log(
+            //   `⚠️ Transaction already exists for ${li.title} → Skipping`,
+            // );
             return null;
           }
           console.error(` Error creating transaction for ${li.title}:`, error);

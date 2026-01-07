@@ -1,14 +1,14 @@
 # Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
 
-client_id = "fafbcc9231c4ca44887ef9b69added43"
-name = "royal-test-1"
-handle = "royal-test-1"
-application_url = "https://royal-deploy.vercel.app"
+client_id = "dde7e4ff0d7ddbab91fb515873af1e56"
+name = "Royal ‑ Royalty Manager"
+handle = "royal-royalty-manager"
+application_url = "https://royal-app-shop-nine.vercel.app"
 embedded = true
 
 [build]
 automatically_update_urls_on_dev = true
-dev_store_url = "karan-working.myshopify.com"
+dev_store_url = "royalapp222.myshopify.com"
 
 [access_scopes]
 # Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
@@ -16,9 +16,9 @@ scopes = "read_checkouts,read_customers,read_orders,read_products,write_checkout
 
 [auth]
 redirect_urls = [
-  "https://royal-deploy.vercel.app/auth/callback",
-  "https://royal-deploy.vercel.app/auth/shopify/callback",
-  "https://royal-deploy.vercel.app/api/auth/callback"
+  "https://royal-app-shop-nine.vercel.app/auth/callback",
+  "https://royal-app-shop-nine.vercel.app/auth/shopify/callback",
+  "https://royal-app-shop-nine.vercel.app/api/auth/callback"
 ]
 
 [webhooks]
@@ -26,7 +26,7 @@ api_version = "2025-07"
 
 [[webhooks.subscriptions]]
 compliance_topics = ["customers/data_request", "customers/redact", "shop/redact"]
-uri = "https://royal-deploy.vercel.app/api/webhooks"
+uri = "https://royal-app-shop-nine.vercel.app/api/webhooks"
 
 [pos]
 embedded = false

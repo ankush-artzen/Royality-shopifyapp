@@ -39,7 +39,7 @@ export default function AssignRoyalty() {
     price?: string | number;
   } | null>(null);
   const [royalty, setRoyalty] = useState<string>("");
-  const [expiry, setExpiry] = useState<string>(""); // <-- new
+  const [expiry, setExpiry] = useState<string>("");
   const [loading, setLoading] = useState(false);
 
   const [toastActive, setToastActive] = useState(false);
@@ -340,6 +340,41 @@ export default function AssignRoyalty() {
                       disabled={!billingActive}
                     />
                   )}
+                  {/* {hasExpiry && (
+                    <div
+                      style={{
+                        display: "flex",
+                        gap: "8px",
+                        alignItems: "flex-end",
+                      }}
+                    >
+                      <TextField
+                        label="Expiry Date & Time"
+                        type="datetime-local"
+                        value={expiry}
+                        onChange={setExpiry}
+                        autoComplete="off"
+                        disabled={!billingActive}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setExpiry(expiry);
+                        }}
+                        disabled={!billingActive}
+                        style={{
+                          height: "38px",
+                          padding: "0 14px",
+                          borderRadius: "6px",
+                          border: "1px solid #ccc",
+                          cursor: billingActive ? "pointer" : "not-allowed",
+                          opacity: billingActive ? 1 : 0.4,
+                        }}
+                      >
+                        Set
+                      </button>
+                    </div>
+                  )} */}
                 </FormLayout>
               </BlockStack>
             </Card>

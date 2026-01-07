@@ -3,7 +3,7 @@ import { findSessionsByShop } from "@/lib/db/session-storage";
 import prisma from "@/lib/db/prisma-connect";
 import { ROYALTY_CONFIG } from "@/lib/config/royaltyConfig";
 
-const API_VERSION = "2025-07";
+const API_VERSION = "2024-10";
 
 export async function PUT(req: NextRequest) {
   console.log("===== 🟢 Recurring Charge Update Handler START =====");
@@ -57,7 +57,7 @@ export async function PUT(req: NextRequest) {
         where: { shop },
         orderBy: { createdAt: "desc" },
       });
-
+      console.log("latestBalanceUsed", latestBalanceUsed);
       if (latestTransaction) {
         latestBalanceUsed = latestTransaction.balanceUsed || 0;
         console.log("📊 Latest balanceUsed:", latestBalanceUsed);

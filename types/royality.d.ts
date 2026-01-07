@@ -32,7 +32,6 @@ interface Transaction {
   createdAt: string;
   updatedAt: string;
   status: "pending" | "success" | "failed";
-
 }
 
 interface RoyaltyOrder {
@@ -235,6 +234,8 @@ type ApiResponsesold = {
   hasPrevPage: boolean;
 };
 interface ShopifyLineItem {
+  id: any;
+  line_item_id: any;
   product_id?: number | string;
   variant_id?: number | string;
   title: string;
@@ -247,6 +248,8 @@ interface CreateRoyaltyTxParams {
   orderId: string;
   orderName: string;
   productId: string;
+  variantId: string;
+  lineItemId: string;
   description: string;
   price: number;
   currency: string;

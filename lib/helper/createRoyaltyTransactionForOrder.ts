@@ -21,8 +21,10 @@ export async function createRoyaltyTransactionForOrder({
   orderId,
   orderName,
   productId,
+  lineItemId,
   description,
-  price, // raw amount (INR, etc.)
+  price,
+  variantId,
   currency,
   royaltyPercentage,
   shopifyTransactionChargeId,
@@ -36,6 +38,15 @@ export async function createRoyaltyTransactionForOrder({
     return null;
   }
   console.log("price-------------------------", price);
+  // console.log("royalty transaction details check", {
+  //   shop,
+  //   orderId,
+  //   productId,
+  //   variantId,
+  //   lineItemId,
+  //   designerId,
+  //   price,
+  // });
 
   // 2️⃣ Convert to USD for Shopify usage charge
   let priceInUSD = await convertCurrency(price, currency, "USD");
@@ -46,20 +57,33 @@ export async function createRoyaltyTransactionForOrder({
     );
     return null;
   }
-  console.log(`💵 Final charge amount for Shopify: ${priceInUSD} USD`);
+  // console.log(`💵 Final charge amount for Shopify: ${priceInUSD} USD`);
+  // console.log(`lineItemId ${lineItemId} `);
 
   // 3️⃣ Check if transaction already exists
-  const existingTx = await prisma.royaltyTransaction.findUnique({
+  const existingTx = await prisma.royaltyTransaction.findFirst({
     where: {
-      shop_orderId_productId_shopifyTransactionChargeId_designerId: {
-        shop,
-        orderId,
-        productId,
-        shopifyTransactionChargeId: shopifyTransactionChargeId || "",
-        designerId,
-      },
+      shop,
+      orderId,
+      productId,
+      designerId,
+      // OR: [
+      //   {
+      lineItemId: lineItemId,
+      //   },
+      //   {
+      //     price: {
+      //       equals: {
+      //         storeprice: price,
+      //         storeCurrency: currency,
+      //         usd: priceInUSD,
+      //       },
+      //     },
+      //   },
+      // ],
     },
   });
+  console.log(".........transacyon", !!existingTx, lineItemId);
   if (existingTx) return existingTx;
 
   // 4️⃣ Create Shopify usage charge with USD amount
@@ -95,7 +119,7 @@ export async function createRoyaltyTransactionForOrder({
         body: JSON.stringify({
           usage_charge: {
             description,
-            price: priceInUSD, // must be the converted USD
+            price: priceInUSD,
           },
         }),
       },
@@ -134,6 +158,8 @@ export async function createRoyaltyTransactionForOrder({
         shopifyTransactionChargeId: usageChargeData.id.toString(),
         orderId,
         productId,
+        variantId,
+        lineItemId,
         orderName,
         description: usageChargeData.description,
         price: {
@@ -184,9 +210,9 @@ export async function createRoyaltyTransactionForOrder({
     };
 
     const usdPrice = priceData?.usd ?? 0;
-    console.log("usdPrice",usdPrice)
-    const shop =royaltyTransaction?.shop  || "Unknown";
-    // const productname =royaltyTransaction?.productId 
+    console.log("usdPrice", usdPrice);
+    const shop = royaltyTransaction?.shop || "Unknown";
+    // const productname =royaltyTransaction?.productId
     const percentage = royaltyTransaction?.royaltyPercentage ?? 0;
     const orderName = royaltyTransaction.orderName || "Unknown";
     // const orderId = royaltyTransaction.orderId || "N/A";

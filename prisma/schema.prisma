@@ -157,6 +157,7 @@ type LineItem {
   productId        String
   title            String
   variantId        String
+  lineItemId       String?
   variantTitle     String?
   designerId       String
   productRoyaltyAmount          Float?
@@ -185,6 +186,8 @@ model RoyaltyTransaction {
   orderId                    String
   orderName                  String?
   productId                  String?  
+  variantId                  String?
+  lineItemId                 String?
   description                String
   price                      Json  
   currency                   String 
@@ -199,13 +202,25 @@ model RoyaltyTransaction {
   @@unique([shop, orderId, productId,shopifyTransactionChargeId,designerId], name: "shop_orderId_productId_shopifyTransactionChargeId_designerId")
 }
 
-model user{
-  id           String   @id @default(auto()) @map("_id") @db.ObjectId
-  royalId      String   @unique
-  email        String   @unique
-  phoneNumber  String   @unique
-  password     String 
-  createdAt    DateTime @default(now())
+model user {
+  id                String    @id @default(auto()) @map("_id") @db.ObjectId
+  linkUserId        String? @db.ObjectId
+  royalId           String    @unique
+  email             String    
+  phoneNumber       String    @unique
+  password          String
+  role              UserRole  @default(designer) 
+  createdAt         DateTime  @default(now())
+  resetToken        String?
+  resetTokenExpiry  DateTime?
+  @@unique([email, role], name: "email_role_unique")
+  @@index([linkUserId])
+
+}
+
+enum UserRole {
+  designer
+  merchant
 }
 
 model WithdrawRequest {

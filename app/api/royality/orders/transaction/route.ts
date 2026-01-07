@@ -11,7 +11,9 @@ export async function GET(req: NextRequest) {
     const shop = searchParams.get("shop");
     const orderId = searchParams.get("orderId");
     const designerId = searchParams.get("designerId");
-
+    const hasPagination =
+    searchParams.has("page") || searchParams.has("limit");
+  
     const page = Math.max(
       parseInt(
         searchParams.get("page") || PAGINATION.DEFAULT_PAGE.toString(),
@@ -51,13 +53,21 @@ export async function GET(req: NextRequest) {
 
     const totalCount = await prisma.royaltyTransaction.count({ where });
 
+    // const transactions = await prisma.royaltyTransaction.findMany({
+    //   where,
+    //   orderBy: { createdAt: "desc" },
+    //   skip: (page - 1) * limit,
+    //   take: limit,
+    // });
     const transactions = await prisma.royaltyTransaction.findMany({
       where,
       orderBy: { createdAt: "desc" },
-      skip: (page - 1) * limit,
-      take: limit,
+      ...(hasPagination && {
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
     });
-
+    
     type PriceJson = {
       storeprice?: number;
       storeCurrency?: string;
@@ -96,12 +106,13 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      page,
-      limit,
-      totalPages: Math.ceil(totalCount / limit),
+      page: hasPagination ? page : 1,
+      limit: hasPagination ? limit : totalCount,
+      totalPages: hasPagination ? Math.ceil(totalCount / limit) : 1,
       totalCount,
       transactions: sanitizedTransactions,
     });
+    
   } catch (error: any) {
     console.error("❌ Error fetching RoyaltyTransactions:", error);
     return NextResponse.json(

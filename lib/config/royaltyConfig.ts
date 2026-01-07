@@ -3,12 +3,12 @@ export const ROYALTY_PLAN = {
   price: 0,
   cappedAmount: 10000,
   terms: "You will be billed royalties up to $5000/month",
-  test: true,
+  test: false,
 };
 
 
 export const ROYALTY_CONFIG = {
-  DEFAULT_CAPPED_AMOUNT: 350,
+  DEFAULT_CAPPED_AMOUNT: 10000,
   CURRENCY: "USD",           
  
 };
