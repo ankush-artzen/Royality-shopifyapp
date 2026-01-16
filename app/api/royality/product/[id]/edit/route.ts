@@ -6,6 +6,46 @@ import {
   SUCCESS_MESSAGES,
 } from "@/lib/constants/constants";
 
+export const dynamic = "force-dynamic";
+
+/* 🔐 Allowed Shopify origins */
+const ALLOWED_ORIGINS = new Set([
+  "https://admin.shopify.com",
+  "https://extensions.shopifycdn.com",
+  "https://shopifycloud.com",
+]);
+
+function isAllowedOrigin(origin: string) {
+  try {
+    const url = new URL(origin);
+    return ALLOWED_ORIGINS.has(`${url.protocol}//${url.host}`);
+  } catch {
+    return false;
+  }
+}
+
+function applyCors(res: NextResponse, origin: string | null) {
+  res.headers.set(
+    "Access-Control-Allow-Origin",
+    origin && isAllowedOrigin(origin)
+      ? origin
+      : "https://admin.shopify.com"
+  );
+
+  res.headers.set("Access-Control-Allow-Methods", "PUT, OPTIONS");
+  res.headers.set(
+    "Access-Control-Allow-Headers",
+    "Content-Type, Authorization, X-Shopify-Access-Token"
+  );
+  res.headers.set("Vary", "Origin");
+
+  return res;
+}
+export async function OPTIONS(req: NextRequest) {
+  const res = new NextResponse(null, { status: 204 });
+  return applyCors(res, req.headers.get("origin"));
+}
+
 export async function PUT(
   req: NextRequest,
   { params }: { params: { id: string } },
@@ -16,16 +56,24 @@ export async function PUT(
     const shop = searchParams.get("shop");
 
     if (!shop) {
-      return NextResponse.json(
-        { error: ERROR_MESSAGES_edit.MISSING_SHOP },
-        { status: 400 },
+      return applyCors(
+        NextResponse.json(
+          { error: ERROR_MESSAGES_edit.MISSING_SHOP },
+          { status: 400 }
+        ),
+        origin
       );
     }
 
+
+   
     if (!id) {
-      return NextResponse.json(
-        { error: ERROR_MESSAGES_edit.MISSING_PRODUCT_ID },
-        { status: 400 },
+      return applyCors(
+        NextResponse.json(
+          { error: ERROR_MESSAGES_edit.MISSING_PRODUCT_ID },
+          { status: 400 }
+        ),
+        origin
       );
     }
 
@@ -42,30 +90,41 @@ export async function PUT(
         numericRoyalty < ROYALTY.MIN ||
         numericRoyalty > ROYALTY.MAX
       ) {
-        return NextResponse.json(
-          { error: ERROR_MESSAGES_edit.INVALID_ROYALTY },
-          { status: 400 },
+        
+        return applyCors(
+          NextResponse.json(
+            { error: ERROR_MESSAGES_edit.INVALID_ROYALTY },
+            { status: 400 }
+          ),
+          origin
         );
       }
       updateData.royality = numericRoyalty;
     }
 
+
     // ✅ Validate expiry if provided
     if (expiry !== undefined) {
       const parsed = new Date(expiry);
       if (isNaN(parsed.getTime())) {
-        return NextResponse.json(
-          { error: "Invalid expiry date format" },
-          { status: 400 },
+        return applyCors(
+          NextResponse.json(
+            { error: "Invalid expiry date format" },
+            { status: 400 }
+          ),
+          origin
         );
       }
       updateData.expiry = parsed;
     }
 
     if (Object.keys(updateData).length === 0) {
-      return NextResponse.json(
-        { error: "No valid fields provided (Royality or expiry required)" },
-        { status: 400 },
+      return applyCors(
+        NextResponse.json(
+          { error: "No valid fields provided (Royality or expiry required)" },
+          { status: 400 }
+        ),
+        origin
       );
     }
 
@@ -75,9 +134,12 @@ export async function PUT(
     });
 
     if (!royalty) {
-      return NextResponse.json(
-        { error: ERROR_MESSAGES_edit.ROYALTY_NOT_FOUND },
-        { status: 404 },
+      return applyCors(
+        NextResponse.json(
+          { error: ERROR_MESSAGES_edit.ROYALTY_NOT_FOUND },
+          { status: 404 }
+        ),
+        origin
       );
     }
 
@@ -106,15 +168,22 @@ export async function PUT(
 
     // console.log("✅ Royalty and notification updated successfully");
 
-    return NextResponse.json({
-      message: SUCCESS_MESSAGES.ROYALTY_UPDATED,
-      royalty: updatedRoyalty,
-    });
+    return applyCors(
+      NextResponse.json({
+        message: SUCCESS_MESSAGES.ROYALTY_UPDATED,
+        royalty: updatedRoyalty,
+      }),
+      origin
+    );
   } catch (error: any) {
     console.error("❌ Error updating royalty:", error);
-    return NextResponse.json(
-      { error: error.message || ERROR_MESSAGES_edit.INTERNAL_SERVER_ERROR },
-      { status: 500 },
+
+    return applyCors(
+      NextResponse.json(
+        { error: error.message || ERROR_MESSAGES_edit.INTERNAL_SERVER_ERROR },
+        { status: 500 }
+      ),
+      origin
     );
   }
 }

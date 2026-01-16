@@ -21,6 +21,7 @@ import {
 } from "@shopify/polaris";
 import { useAppBridge } from "@shopify/app-bridge-react";
 import { useRouter } from "next/navigation";
+import { Autocomplete } from "@shopify/polaris";
 
 export default function AssignRoyalty() {
   const app = useAppBridge();
@@ -47,6 +48,9 @@ export default function AssignRoyalty() {
   const [toastError, setToastError] = useState(false);
   const [designerOptions, setDesignerOptions] = useState([]);
 
+  const [designerQuery, setDesignerQuery] = useState("");
+  const [designerLoading, setDesignerLoading] = useState(false);
+
   const dismissToast = () => setToastActive(false);
   const showToast = (msg: string, isError = false) => {
     setToastContent(msg);
@@ -54,21 +58,71 @@ export default function AssignRoyalty() {
     setToastActive(true);
   };
 
+  // useEffect(() => {
+  //   const fetchRoyalIds = async () => {
+  //     const res = await fetch("/api/royality/designers");
+  //     const json = await res.json();
+  //     if (json.success) {
+  //       const formatted = json.data.map((id: string) => ({
+  //         label: id,
+  //         value: id,
+  //       }));
+  //       setDesignerOptions(formatted);
+  //     }
+  //   };
+  //   fetchRoyalIds();
+  // }, []);
+ 
   useEffect(() => {
-    const fetchRoyalIds = async () => {
-      const res = await fetch("/api/royality/designers");
-      const json = await res.json();
-      if (json.success) {
-        const formatted = json.data.map((id: string) => ({
-          label: id,
-          value: id,
-        }));
-        setDesignerOptions(formatted);
+    const controller = new AbortController();
+  
+    const fetchDesigners = async () => {
+      const query = designerQuery.trim().toUpperCase();
+  
+      if (query.length < 2) {
+        setDesignerOptions([]);
+        return;
+      }
+  
+      setDesignerLoading(true);
+  
+      try {
+        const res = await fetch(
+          `/api/royality/designers/search?q=${encodeURIComponent(query)}`,
+          { signal: controller.signal }
+        );
+  
+        const json = await res.json();
+  
+        if (json.success) {
+          setDesignerOptions(
+            json.data.map((id: string) => ({
+              label: id,
+              value: id,
+            }))
+          );
+        } else {
+          setDesignerOptions([]);
+        }
+      } catch (err: any) {
+        if (err.name !== "AbortError") {
+          console.error("Designer fetch failed", err);
+          showToast("Failed to load designers", true);
+          setDesignerOptions([]);
+        }
+      } finally {
+        setDesignerLoading(false);
       }
     };
-    fetchRoyalIds();
-  }, []);
-  // ✅ Step 1: Fetch shop info from App Bridge
+  
+    const debounceTimer = setTimeout(fetchDesigners, 300);
+  
+    return () => {
+      controller.abort();
+      clearTimeout(debounceTimer);
+    };
+  }, [designerQuery]);
+  
   useEffect(() => {
     const shopFromConfig = (app as any)?.config?.shop;
     if (shopFromConfig) setShop(shopFromConfig);
@@ -290,13 +344,30 @@ export default function AssignRoyalty() {
                     autoComplete="off"
                     disabled={!billingActive}
                   /> */}
-                  <Select
-                    label="Designer ID"
+                  <Autocomplete
                     options={designerOptions}
-                    value={selectedDesigner}
-                    onChange={setSelectedDesigner}
-                    placeholder="Select designer ID"
-                    disabled={!billingActive}
+                    selected={selectedDesigner ? [selectedDesigner] : []}
+                    loading={designerLoading}
+                    onSelect={(selected) => {
+                      const value = selected[0]?.toUpperCase().slice(0,11);
+                      setSelectedDesigner(value);
+                      setDesignerQuery(value);
+                    }}
+                    textField={
+                      <Autocomplete.TextField
+                        label="Designer ID"
+                        value={designerQuery}
+                        onChange={(value) => {
+                          const upperValue = value.toUpperCase();
+                          if (upperValue.length > 11) return;
+                          setDesignerQuery(upperValue);
+                          setSelectedDesigner(upperValue);
+                        }}
+                        autoComplete="off"
+                        placeholder="Type designer ID"
+                        disabled={!billingActive}
+                      />
+                    }
                   />
 
                   <TextField

@@ -12,13 +12,6 @@ export async function POST(req: NextRequest) {
   console.log("Orders webhook hit at", new Date().toISOString());
 
   try {
-  //   const rawShop =
-  //   req.headers.get("x-shopify-shop-domain") ||
-  //   new URL(req.url).searchParams.get("shop");
-
-  // if (!rawShop) throw new Error("Missing shop");
-
-  // const shop = rawShop.replace(/^https?:\/\//, "");
     const shop = req.headers.get("x-shopify-shop-domain");
     const hmacHeader = req.headers.get("x-shopify-hmac-sha256")?.trim();
     const topic = req.headers.get("x-shopify-topic") || "unknown";

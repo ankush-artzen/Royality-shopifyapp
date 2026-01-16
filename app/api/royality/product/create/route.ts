@@ -353,6 +353,25 @@ export async function POST(req: NextRequest) {
         );
       }
     }
+    // -------------------------
+    //  VERIFY DESIGNER EXISTS
+    // -------------------------
+    const designer = await prisma.user.findFirst({
+      where: {
+        royalId: designerId,
+        role: {
+          not: "merchant",
+        },
+      },
+    });
+    
+
+    if (!designer) {
+      return NextResponse.json(
+        { error: `Designer with ID ${designerId} does not exist` },
+        { status: 404, headers: corsHeaders() },
+      );
+    }
 
     // -------------------------
     //  PRODUCT ALREADY ASSIGNED?

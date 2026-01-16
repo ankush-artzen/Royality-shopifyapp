@@ -106,11 +106,8 @@ export async function GET(req: NextRequest) {
 
     const royalIds = await prisma.user.findMany({
       where: {
-        royalId: {
-          startsWith: "RA",
-          not: {
-            startsWith: "RAM",
-          },
+        role: {
+          not: "merchant",
         },
       },
       select: { royalId: true },

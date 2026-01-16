@@ -2,7 +2,7 @@
 api_version = "2025-04"
 [[extensions]]
 # Change the merchant-facing name of the extension in locales/en.default.json
-name = "Royal Royalty Manager"
+name = "Royal – Royalty Manager"
 handle = "royal-royalty-manager"
 type = "ui_extension"
 uid = "54a24a05-83c8-7b47-4f87-0e2dfcd19c7b96daf9a4"

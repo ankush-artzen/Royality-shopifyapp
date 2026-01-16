@@ -1,14 +1,14 @@
 # Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
 
-client_id = "dde7e4ff0d7ddbab91fb515873af1e56"
-name = "Royal ‑ Royalty Manager"
-handle = "royal-royalty-manager"
-application_url = "https://royal-app-shop-nine.vercel.app"
+client_id = "657e6968dd6a3b133225bb7b63a2f274"
+name = "royal-testapp"
+handle = "royal-testapp-1"
+application_url = "https://arlie-unloathsome-severely.ngrok-free.dev"
 embedded = true
 
 [build]
 automatically_update_urls_on_dev = true
-dev_store_url = "royalapp222.myshopify.com"
+dev_store_url = "ankush-work.myshopify.com"
 
 [access_scopes]
 # Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
@@ -16,9 +16,9 @@ scopes = "read_checkouts,read_customers,read_orders,read_products,write_checkout
 
 [auth]
 redirect_urls = [
-  "https://royal-app-shop-nine.vercel.app/auth/callback",
-  "https://royal-app-shop-nine.vercel.app/auth/shopify/callback",
-  "https://royal-app-shop-nine.vercel.app/api/auth/callback"
+  "https://arlie-unloathsome-severely.ngrok-free.dev/auth/callback",
+  "https://arlie-unloathsome-severely.ngrok-free.dev/auth/shopify/callback",
+  "https://arlie-unloathsome-severely.ngrok-free.dev/api/auth/callback"
 ]
 
 [webhooks]
@@ -26,7 +26,7 @@ api_version = "2025-07"
 
 [[webhooks.subscriptions]]
 compliance_topics = ["customers/data_request", "customers/redact", "shop/redact"]
-uri = "https://royal-app-shop-nine.vercel.app/api/webhooks"
+uri = "https://arlie-unloathsome-severely.ngrok-free.dev/api/webhooks"
 
 [pos]
 embedded = false

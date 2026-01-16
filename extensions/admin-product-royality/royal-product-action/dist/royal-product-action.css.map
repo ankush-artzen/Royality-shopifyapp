@@ -1,8 +1,0 @@
-{
-  "version": 3,
-  "sources": ["../../../../extensions/royal-product-action/assets/styles.css"],
-  "sourceRoot": "/home/artzen/Documents/royal-productsection/royal-app-product/extensions/royal-product-action/src",
-  "sourcesContent": ["\n  \n  .Polaris-Popover__PopoverOverlay {\n    transform-origin: bottom center !important;\n  }\n  .Polaris-Popover__Wrapper {\n    bottom: 100% !important;\n    top: auto !important;\n  }\n  \n  .Polaris-PositionedOverlay {\n    bottom: 100% !important;\n    top: auto !important;\n    transform: translateY(-8px) !important;\n  }\n  "],
-  "mappings": "AAEE,CAAC,gCACC,iBAAkB,OAAO,gBAC3B,CACA,CAAC,yBACC,OAAQ,eACR,IAAK,cACP,CAEA,CAAC,0BACC,OAAQ,eACR,IAAK,eACL,UAAW,WAAW,eACxB",
-  "names": []
-}
