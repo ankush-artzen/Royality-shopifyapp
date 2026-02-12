@@ -4,6 +4,7 @@ import { generatedSignature } from "@/lib/helper/hmacSignature";
 import prisma from "@/lib/db/prisma-connect";
 import { createRoyaltyTransactionForOrder } from "@/lib/helper/createRoyaltyTransactionForOrder";
 import { convertCurrency } from "@/lib/config/currency-utils";
+import { createRoyaltyProductHistory } from "@/lib/helper/createRoyaltyProductHistory";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -73,85 +74,85 @@ export async function POST(req: NextRequest) {
     const lineItemIds = body.line_items.map((li: any) => li.id?.toString());
     console.log("lineItem___-----------------", lineItemIds);
 
-    // const lineItem = body.lineItem.id;
-    // console.log("lineItem___-----------------", lineItem);
-    // import crypto from "node:crypto";
-    // import { NextRequest, NextResponse } from "next/server";
-    // import { generatedSignature } from "@/lib/helper/hmacSignature";
-    // import prisma from "@/lib/db/prisma-connect";
-    // import { createRoyaltyTransactionForOrder } from "@/lib/helper/createRoyaltyTransactionForOrder";
-    // import { convertCurrency } from "@/lib/config/currency-utils";
+const lineItem = body.lineItem.id;
+console.log("lineItem___-----------------", lineItem);
+// import crypto from "node:crypto";
+// import { NextRequest, NextResponse } from "next/server";
+// import { generatedSignature } from "@/lib/helper/hmacSignature";
+// import prisma from "@/lib/db/prisma-connect";
+// import { createRoyaltyTransactionForOrder } from "@/lib/helper/createRoyaltyTransactionForOrder";
+// import { convertCurrency } from "@/lib/config/currency-utils";
+// import { createRoyaltyProductHistory } from "@/lib/helper/createRoyaltyProductHistory";
+// export const runtime = "nodejs";
+// export const dynamic = "force-dynamic";
 
-    // export const runtime = "nodejs";
-    // export const dynamic = "force-dynamic";
+// export async function POST(req: NextRequest) {
+//   console.log(" Orders webhook hit at", new Date().toISOString());
 
-    // export async function POST(req: NextRequest) {
-    //   console.log(" Orders webhook hit at", new Date().toISOString());
+//   try {
+//     const rawShop =
+//       req.headers.get("x-shopify-shop-domain") ||
+//       new URL(req.url).searchParams.get("shop");
 
-    //   try {
-    //     const rawShop =
-    //       req.headers.get("x-shopify-shop-domain") ||
-    //       new URL(req.url).searchParams.get("shop");
+//     if (!rawShop) throw new Error("Missing shop");
 
-    //     if (!rawShop) throw new Error("Missing shop");
+//     const shop = rawShop.replace(/^https?:\/\//, "");
 
-    //     const shop = rawShop.replace(/^https?:\/\//, "");
+//     // const shop = req.headers.get("x-shopify-shop-domain");
+//     console.log("shop---------------------------------", shop);
+//     const topic = req.headers.get("x-shopify-topic") || "unknown";
 
-    //     // const shop = req.headers.get("x-shopify-shop-domain");
-    //     console.log("shop---------------------------------", shop);
-    //     const topic = req.headers.get("x-shopify-topic") || "unknown";
+//     // const hmacHeader = req.headers.get("x-shopify-hmac-sha256")?.trim();
 
-    //     // const hmacHeader = req.headers.get("x-shopify-hmac-sha256")?.trim();
+//     if (!shop) {
+//       console.error(" Missing x-shopify-shop-domain header");
+//       return NextResponse.json(
+//         { success: false, message: "Missing shop header" },
+//         { status: 400 },
+//       );
+//     }
 
-    //     if (!shop) {
-    //       console.error(" Missing x-shopify-shop-domain header");
-    //       return NextResponse.json(
-    //         { success: false, message: "Missing shop header" },
-    //         { status: 400 },
-    //       );
-    //     }
+//     // if (!hmacHeader) {
+//     //   console.error(" Missing x-shopify-hmac-sha256 header");
+//     //   return NextResponse.json(
+//     //     { success: false, message: "Missing signature header" },
+//     //     { status: 400 }
+//     //   );
+//     // }
 
-    //     // if (!hmacHeader) {
-    //     //   console.error(" Missing x-shopify-hmac-sha256 header");
-    //     //   return NextResponse.json(
-    //     //     { success: false, message: "Missing signature header" },
-    //     //     { status: 400 }
-    //     //   );
-    //     // }
+//     // Read raw body
+//     const rawBodyText = await req.text();
+//     const bodyBuffer = Buffer.from(rawBodyText, "utf8");
 
-    //     // Read raw body
-    //     const rawBodyText = await req.text();
-    //     const bodyBuffer = Buffer.from(rawBodyText, "utf8");
+//     // const expectedBase64 = generatedSignature(bodyBuffer);
+//     // const headerBuf = Buffer.from(hmacHeader!, "base64");
+//     // const expectedBuf = Buffer.from(expectedBase64, "base64");
 
-    //     // const expectedBase64 = generatedSignature(bodyBuffer);
-    //     // const headerBuf = Buffer.from(hmacHeader!, "base64");
-    //     // const expectedBuf = Buffer.from(expectedBase64, "base64");
+//     // const sameLength = headerBuf.length === expectedBuf.length;
+//     // const digestsMatch =
+//     //   sameLength && crypto.timingSafeEqual(headerBuf, expectedBuf);
 
-    //     // const sameLength = headerBuf.length === expectedBuf.length;
-    //     // const digestsMatch =
-    //     //   sameLength && crypto.timingSafeEqual(headerBuf, expectedBuf);
+//     // if (!digestsMatch) {
+//     //   console.error(" HMAC mismatch — unauthorized webhook");
+//     //   return NextResponse.json(
+//     //     { success: false, message: "Unauthorized webhook" },
+//     //     { status: 401 }
+//     //   );
+//     // }
 
-    //     // if (!digestsMatch) {
-    //     //   console.error(" HMAC mismatch — unauthorized webhook");
-    //     //   return NextResponse.json(
-    //     //     { success: false, message: "Unauthorized webhook" },
-    //     //     { status: 401 }
-    //     //   );
-    //     // }
+//     console.log(" 🔓 HMAC check skipped (Postman testing)");
 
-    //     console.log(" 🔓 HMAC check skipped (Postman testing)");
+//     // Parse body
+//     const body = JSON.parse(rawBodyText);
+//     console.log(" Incoming webhook:", topic, "Order ID:", body.id);
 
-    //     // Parse body
-    //     const body = JSON.parse(rawBodyText);
-    //     console.log(" Incoming webhook:", topic, "Order ID:", body.id);
-
-    //     const orderId = body.id?.toString();
-    //     const orderName = body.name;
-    //     const createdAt = new Date(body.created_at);
-    //     const currency = body.currency || "USD";
-    //     const storeCurrency = body.presentment_currency || currency;
-    //     const lineItemIds = body.line_items.map((li: any) => li.id?.toString());
-    //     console.log("lineItem___-----------------", lineItemIds);
+//     const orderId = body.id?.toString();
+//     const orderName = body.name;
+//     const createdAt = new Date(body.created_at);
+//     const currency = body.currency || "USD";
+//     const storeCurrency = body.presentment_currency || currency;
+//     const lineItemIds = body.line_items.map((li: any) => li.id?.toString());
+//     console.log("lineItem___-----------------", lineItemIds);
 
     if (!orderId || !body.line_items) {
       return NextResponse.json(
@@ -263,6 +264,8 @@ export async function POST(req: NextRequest) {
             lineItemsToAdd.push({
               productId: royalty.productId,
               title: item.title,
+              productRoyaltyId: royalty.id,
+
               variantId: item.variant_id?.toString() || "",
               lineItemId: item.id?.toString(),
               variantTitle: item.variant_title || null,
@@ -370,20 +373,49 @@ export async function POST(req: NextRequest) {
           );
         }
 
-        return tx.royaltyOrder.create({
+        // return tx.royaltyOrder.create({
+        //   data: {
+        //     shop,
+        //     orderId,
+        //     orderName,
+        //     currency,
+        //     lineItem: lineItemsToAdd,
+        //     calculatedRoyaltyAmount,
+        //     convertedCurrencyAmountRoyality: convertedcurrencyamountroyality,
+        //     orderProductTotalAmount,
+        //     createdAt,
+        //   },
+        // });
+
+        const royaltyOrder = await tx.royaltyOrder.create({
           data: {
             shop,
             orderId,
             orderName,
             currency,
-            lineItem: lineItemsToAdd,
+            // lineItem: lineItemsToAdd,
+            lineItem: lineItemsToAdd.map(
+              ({ productRoyaltyId, ...rest }) => rest,
+            ),
+
             calculatedRoyaltyAmount,
             convertedCurrencyAmountRoyality: convertedcurrencyamountroyality,
             orderProductTotalAmount,
             createdAt,
           },
         });
+
+        await createRoyaltyProductHistory({
+          tx,
+          shop,
+          royaltyOrder,
+          lineItemsToAdd,
+          allRoyalties,
+        });
+
+        return royaltyOrder;
       },
+
       { timeout: 20000, maxWait: 20000 },
     );
 
@@ -460,33 +492,54 @@ export async function POST(req: NextRequest) {
       const transactionPromises = result.lineItem.map(async (li: any) => {
         try {
           // 🔍 Fetch product royalty to validate expiry
-          const productRoyalty = await prisma.productRoyalty.findFirst({
+          const expiredProduct = await prisma.royaltyProductHistory.findFirst({
             where: {
-              productId: li.productId,
-              designerId: li.designerId,
               shop,
+              royaltyOrderId: result.id,
+              productId: li.productId,
+              variantId: li.variantId,
+              expiry: false,
+              status: "enabled",
             },
           });
-          console.log("----------productRoyalty-----", productRoyalty);
-          if (!productRoyalty) {
-            console.log(`⚠️ No royalty config found for ${li.title}`);
+          console.log("variantId---",li.variantId)
+          console.log("variantId---",li.variantId)
+
+          console.log("expiredProduct (transaction check):", expiredProduct);
+
+          if (expiredProduct) {
+            console.log(
+              `⏭️ Skipping transaction for expired product ${li.productId} - ${li.title}`,
+            );
             return;
           }
+          // const productRoyalty = await prisma.productRoyalty.findFirst({
+          //   where: {
+          //     productId: li.productId,
+          //     designerId: li.designerId,
+          //     shop,
+          //   },
+          // });
+          // console.log("----------productRoyalty-----", productRoyalty);
+          // if (!productRoyalty) {
+          //   console.log(`⚠️ No royalty config found for ${li.title}`);
+          //   return;
+          // }
 
-          if (productRoyalty.expiry) {
-            const expiryDate = new Date(productRoyalty.expiry);
-            if (expiryDate.getTime() < Date.now()) {
-              console.log(`⚠️ Skipping ${li.title} → royalty expired`);
-              return;
-            }
-          }
-          console.log("🔍 Line item data before creating transaction:", {
-            productId: li.productId,
-            lineItemId: li.lineItemId,
-            variantId: li.variantId,
-            title: li.title,
-            designerId: li.designerId,
-          });
+          // if (productRoyalty.expiry) {
+          //   const expiryDate = new Date(productRoyalty.expiry);
+          //   if (expiryDate.getTime() < Date.now()) {
+          //     console.log(`⚠️ Skipping ${li.title} → royalty expired`);
+          //     return;
+          //   }
+          // }
+          // console.log("🔍 Line item data before creating transaction:", {
+          //   productId: li.productId,
+          //   lineItemId: li.lineItemId,
+          //   variantId: li.variantId,
+          //   title: li.title,
+          //   designerId: li.designerId,
+          // });
           await createRoyaltyTransactionForOrder({
             shop,
             orderId,

@@ -3,7 +3,7 @@ export const ROYALTY_PLAN = {
   price: 0,
   cappedAmount: 10000,
   terms: "You will be billed royalties up to $10000/month",
-  test: false,
+  test: true,
 };
 
 

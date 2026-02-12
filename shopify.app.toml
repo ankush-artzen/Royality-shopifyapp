@@ -3,7 +3,7 @@
 client_id = "657e6968dd6a3b133225bb7b63a2f274"
 name = "royal-testapp"
 handle = "royal-testapp-1"
-application_url = "https://arlie-unloathsome-severely.ngrok-free.dev"
+application_url = "https://forest-uppish-only.ngrok-free.dev"
 embedded = true
 
 [build]
@@ -16,9 +16,9 @@ scopes = "read_checkouts,read_customers,read_orders,read_products,write_checkout
 
 [auth]
 redirect_urls = [
-  "https://arlie-unloathsome-severely.ngrok-free.dev/auth/callback",
-  "https://arlie-unloathsome-severely.ngrok-free.dev/auth/shopify/callback",
-  "https://arlie-unloathsome-severely.ngrok-free.dev/api/auth/callback"
+  "https://forest-uppish-only.ngrok-free.dev/auth/callback",
+  "https://forest-uppish-only.ngrok-free.dev/auth/shopify/callback",
+  "https://forest-uppish-only.ngrok-free.dev/api/auth/callback"
 ]
 
 [webhooks]
@@ -26,7 +26,7 @@ api_version = "2025-07"
 
 [[webhooks.subscriptions]]
 compliance_topics = ["customers/data_request", "customers/redact", "shop/redact"]
-uri = "https://arlie-unloathsome-severely.ngrok-free.dev/api/webhooks"
+uri = "https://forest-uppish-only.ngrok-free.dev/api/webhooks"
 
 [pos]
 embedded = false

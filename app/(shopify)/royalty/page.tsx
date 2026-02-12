@@ -85,8 +85,62 @@ export default function RoyaltiesPage() {
   );
 
   useEffect(() => {
-    if (shop) fetchRoyalties(page);
+    if (!shop) {
+      console.log("⏸️ [Royalties] Shop not available yet, skipping fetch");
+      return;
+    }
+
+    console.log(
+      "🔄 [Royalties] Fetching royalties for shop:",
+      shop,
+      "page:",
+      page,
+    );
+    fetchRoyalties(page);
   }, [shop, page, fetchRoyalties]);
+
+  // useEffect(() => {
+  //   if (!shop) {
+  //     console.log("⏸️ [Expiry] Shop not available yet, skipping auto-expiry");
+  //     return;
+  //   }
+
+  //   const expireOnce = async () => {
+  //     try {
+  //       console.log("⏳ [Expiry] Running auto-expiry for shop:", shop);
+
+  //       const res = await fetch(`/api/royality/product/expiry-all?shop=${shop}`, {
+  //         method: "PATCH",
+  //       });
+
+  //       console.log("✅ [Expiry] Auto-expiry response status:", res.status);
+  //     } catch (err) {
+  //       console.error("❌ [Expiry] Auto expiry failed", err);
+  //     }
+  //   };
+
+  //   expireOnce();
+  // }, [shop]);
+
+  // useEffect(() => {
+  //   if (!shop) return;
+  //   const runExpiry = async () => {
+  //     try {
+  //       const res = await fetch(
+  //         `/api/royality/product/expiry-all?shop=${shop}`,
+  //         {
+  //           method: "PATCH",
+  //         },
+  //       );
+  //       const data = await res.json();
+  //       if (!res.ok) throw new Error(data.error || "Expiry failed");
+  //       console.log("✅ Auto-expiry:", data.archivedCount);
+  //     } catch (e) {
+  //       console.error("❌ Auto-expiry error:", e);
+  //     }
+  //   };
+  //   runExpiry();
+  // }, [shop]);
 
   const handleToggleArchive = async (royalty: Royalty, newState: boolean) => {
     if (!shop) return;
@@ -125,7 +179,7 @@ export default function RoyaltiesPage() {
 
   const handleUpdate = async (
     shopifyId: string,
-    updates: { Royality?: number; expiry?: string },
+    updates: { Royality?: number; expiry?: string | null },
   ) => {
     if (!shop || !shopifyId) return;
     try {
@@ -158,6 +212,8 @@ export default function RoyaltiesPage() {
   const rows = royalties.map((royalty) => {
     const expiryDate = royalty.expiry ? new Date(royalty.expiry) : null;
     const isExpired = expiryDate ? expiryDate.getTime() < Date.now() : false;
+    // const disableToggle = isExpired && royalty.inArchive;
+    const isOff = isExpired ? true : royalty.inArchive;
     // const expiryDisplay = expiryDate
     //   ? `${expiryDate.toLocaleDateString()} ${expiryDate.toLocaleTimeString()}${isExpired ? " (Expired)" : ""}`
     //   : "—";
@@ -178,7 +234,12 @@ export default function RoyaltiesPage() {
         </div>
       </InlineStack>,
 
-      <Text as="h2" fontWeight="medium" alignment="center" key={`royalty-${royalty.id}`}>
+      <Text
+        as="h2"
+        fontWeight="medium"
+        alignment="center"
+        key={`royalty-${royalty.id}`}
+      >
         {`${royalty.Royality ?? 0}%`}
       </Text>,
       <Text
@@ -219,14 +280,32 @@ export default function RoyaltiesPage() {
           />
         </Tooltip>
 
-        <Tooltip content={royalty.inArchive ? "Switch Off" : "Switch On"}>
-          <Button
+        <Tooltip
+          content={
+            isExpired
+              ? "This product royalty has expired. Set a new expiry time to enable it again."
+              : isOff
+                ? "Switch On"
+                : "Switch Off"
+          }
+        >
+          {/* <Button
             size="slim"
             tone={royalty.inArchive ? "critical" : "success"}
             icon={royalty.inArchive ? ToggleOffIcon : ToggleOnIcon}
             onClick={() => setDeleteTarget(royalty)}
           >
             {royalty.inArchive ? "Off" : "On"}
+          </Button> */}
+
+          <Button
+            size="slim"
+            tone={isOff ? "critical" : "success"}
+            icon={isOff ? ToggleOffIcon : ToggleOnIcon}
+            disabled={isExpired}
+            onClick={() => setDeleteTarget(royalty)}
+          >
+            {isOff ? "Off" : "On"}
           </Button>
         </Tooltip>
 

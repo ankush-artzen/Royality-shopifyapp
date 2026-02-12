@@ -27,15 +27,13 @@ function isAllowedOrigin(origin: string) {
 function applyCors(res: NextResponse, origin: string | null) {
   res.headers.set(
     "Access-Control-Allow-Origin",
-    origin && isAllowedOrigin(origin)
-      ? origin
-      : "https://admin.shopify.com"
+    origin && isAllowedOrigin(origin) ? origin : "https://admin.shopify.com",
   );
 
   res.headers.set("Access-Control-Allow-Methods", "PUT, OPTIONS");
   res.headers.set(
     "Access-Control-Allow-Headers",
-    "Content-Type, Authorization, X-Shopify-Access-Token"
+    "Content-Type, Authorization, X-Shopify-Access-Token",
   );
   res.headers.set("Vary", "Origin");
 
@@ -50,6 +48,8 @@ export async function PUT(
   req: NextRequest,
   { params }: { params: { id: string } },
 ) {
+  const origin = req.headers.get("origin");
+
   try {
     const { id } = params;
     const { searchParams } = new URL(req.url);
@@ -59,76 +59,93 @@ export async function PUT(
       return applyCors(
         NextResponse.json(
           { error: ERROR_MESSAGES_edit.MISSING_SHOP },
-          { status: 400 }
+          { status: 400 },
         ),
-        origin
+        origin,
       );
     }
 
-
-   
     if (!id) {
       return applyCors(
         NextResponse.json(
           { error: ERROR_MESSAGES_edit.MISSING_PRODUCT_ID },
-          { status: 400 }
+          { status: 400 },
         ),
-        origin
+        origin,
       );
     }
 
     const body = await req.json();
-    const { Royality, expiry } = body;
+    // const { Royality, expiry } = body;
+    const { Royality, royality, expiry } = body;
+
+    const royaltyValue = Royality ?? royality;
 
     const updateData: any = {};
 
-    // ✅ Validate Royality if provided
-    if (Royality !== undefined) {
-      const numericRoyalty = parseFloat(Royality);
+    if (royaltyValue !== undefined) {
+      const numericRoyalty = parseFloat(royaltyValue);
+
       if (
         isNaN(numericRoyalty) ||
         numericRoyalty < ROYALTY.MIN ||
         numericRoyalty > ROYALTY.MAX
       ) {
-        
         return applyCors(
           NextResponse.json(
             { error: ERROR_MESSAGES_edit.INVALID_ROYALTY },
-            { status: 400 }
+            { status: 400 },
           ),
-          origin
+          origin,
         );
       }
+
       updateData.royality = numericRoyalty;
     }
 
-
-    // ✅ Validate expiry if provided
-    if (expiry !== undefined) {
+    // if (expiry !== undefined) {
+    //   const parsed = new Date(expiry);
+    //   if (isNaN(parsed.getTime())) {
+    //     return applyCors(
+    //       NextResponse.json(
+    //         { error: "Invalid expiry date format" },
+    //         { status: 400 },
+    //       ),
+    //       origin,
+    //     );
+    //   }
+    //   updateData.expiry = parsed;
+    // }
+    if (expiry === null) {
+      updateData.expiry = null;
+    }
+    
+    if (typeof expiry === "string") {
       const parsed = new Date(expiry);
+    
       if (isNaN(parsed.getTime())) {
         return applyCors(
           NextResponse.json(
             { error: "Invalid expiry date format" },
-            { status: 400 }
+            { status: 400 },
           ),
-          origin
+          origin,
         );
       }
+    
       updateData.expiry = parsed;
     }
-
-    if (Object.keys(updateData).length === 0) {
+    
+    if (!Object.keys(updateData).length) {
       return applyCors(
         NextResponse.json(
-          { error: "No valid fields provided (Royality or expiry required)" },
-          { status: 400 }
+          { error: "No valid fields provided" },
+          { status: 400 },
         ),
-        origin
+        origin,
       );
     }
 
-    // ✅ Find royalty record
     const royalty = await prisma.productRoyalty.findFirst({
       where: { shopifyId: id, shop },
     });
@@ -137,53 +154,33 @@ export async function PUT(
       return applyCors(
         NextResponse.json(
           { error: ERROR_MESSAGES_edit.ROYALTY_NOT_FOUND },
-          { status: 404 }
+          { status: 404 },
         ),
-        origin
+        origin,
       );
     }
 
-    // ✅ Update royalty
     const updatedRoyalty = await prisma.productRoyalty.update({
       where: { id: royalty.id },
       data: updateData,
     });
-    // ✅ Create notification entry
-    // await prisma.notification.create({
-    //   data: {
-    //     type: "royalty_assigned",
-    //     message: `Royalty updated for "${royalty.title}" - New rate: ${
-    //       updateData.royality ?? royalty.royality
-    //     }% - Expires ${
-    //       updateData.expiry
-    //         ? new Date(updateData.expiry).toLocaleDateString()
-    //         : royalty.expiry
-    //         ? new Date(royalty.expiry).toLocaleDateString()
-    //         : "Never"
-    //     }`,
-    //     shop,
-    //     designerId: royalty.designerId,
-    //   },
-    // });
-
-    // console.log("✅ Royalty and notification updated successfully");
 
     return applyCors(
       NextResponse.json({
         message: SUCCESS_MESSAGES.ROYALTY_UPDATED,
         royalty: updatedRoyalty,
       }),
-      origin
+      origin,
     );
   } catch (error: any) {
     console.error("❌ Error updating royalty:", error);
 
     return applyCors(
       NextResponse.json(
-        { error: error.message || ERROR_MESSAGES_edit.INTERNAL_SERVER_ERROR },
-        { status: 500 }
+        { error: ERROR_MESSAGES_edit.INTERNAL_SERVER_ERROR },
+        { status: 500 },
       ),
-      origin
+      origin,
     );
   }
 }

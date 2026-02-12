@@ -76,6 +76,8 @@ model DesignerAccount {
   updatedAt       DateTime @updatedAt
   royalId         String   @unique
 
+  user            User @relation(fields: [royalId], references: [royalId])
+
   requests WithdrawRequest[]
 
   @@map("designerAccounts")
@@ -113,6 +115,8 @@ model ProductRoyalty {
   price               Json?     @default("{\"amount\":0,\"currency\":\"\",\"storeCurrency\":\"\",\"storeAmount\":0}")
   expiry              DateTime? 
 
+  history         RoyaltyProductHistory[]
+
   @@unique([productId, designerId])
 }
 
@@ -148,8 +152,27 @@ model RoyaltyOrder {
   createdAt      DateTime    @default(now())
   updatedAt      DateTime    @updatedAt
 
+  history         RoyaltyProductHistory[]
 
   @@unique([shop, orderId], name: "shop_orderId")
+}
+
+model RoyaltyProductHistory {
+  id               String   @id @default(auto()) @map("_id") @db.ObjectId
+  shop             String
+  productId        String
+  title            String
+  variantId        String
+  status           String 
+  expiry           Boolean  
+  productRoyaltyId String     @db.ObjectId
+  royaltyOrderId   String?    @db.ObjectId
+  productRoyalty   ProductRoyalty @relation(fields: [productRoyaltyId], references: [id])
+  royaltyOrder     RoyaltyOrder?  @relation(fields: [royaltyOrderId], references: [id])
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  @@index([productRoyaltyId])
+  @@index([royaltyOrderId])
 }
 
 
@@ -202,20 +225,23 @@ model RoyaltyTransaction {
   @@unique([shop, orderId, productId,shopifyTransactionChargeId,designerId], name: "shop_orderId_productId_shopifyTransactionChargeId_designerId")
 }
 
-model user {
+model User {
   id                String    @id @default(auto()) @map("_id") @db.ObjectId
-  linkUserId        String? @db.ObjectId
+  linkUserId        String?   @db.ObjectId
   royalId           String    @unique
   email             String    
-  phoneNumber       String    @unique
+  phoneNumber       String    
   password          String
   role              UserRole  @default(designer) 
+  designerAccounts  DesignerAccount?
   createdAt         DateTime  @default(now())
   resetToken        String?
   resetTokenExpiry  DateTime?
+
   @@unique([email, role], name: "email_role_unique")
   @@index([linkUserId])
 
+  @@map("user")
 }
 
 enum UserRole {

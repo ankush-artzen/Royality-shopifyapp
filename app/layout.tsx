@@ -2,7 +2,7 @@ import { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Next.js Shopify App",
+  title: "Royal ‑ Royalty Manager",
 };
 
 export default async function RootLayout({

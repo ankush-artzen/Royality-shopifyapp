@@ -185,6 +185,7 @@ interface DeleteConfirmationModalProps {
   confirmText?: string;
   cancelText?: string;
   actionType?: "switchOn" | "switchOff";
+  disabled?: boolean;
 }
 interface EditRoyaltyModalProps {
   open: boolean;
@@ -192,7 +193,8 @@ interface EditRoyaltyModalProps {
   onClose: () => void;
   onUpdate: (
     id: string,
-    updates: { Royality?: number; expiry?: string },
+    updates: { Royality?: number; expiry?: string | null;
+    },
   ) => void;
 }
 interface PaginationProps {

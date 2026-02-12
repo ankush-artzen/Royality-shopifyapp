@@ -115,6 +115,7 @@ export default function EditRoyaltyModal({
   const [toastActive, setToastActive] = useState(false);
   const [toastContent, setToastContent] = useState("");
   const [toastError, setToastError] = useState(false);
+  const [hasExpiry, setHasExpiry] = useState(false);
 
   const showToast = (msg: string, isError = false) => {
     setToastContent(msg);
@@ -122,7 +123,6 @@ export default function EditRoyaltyModal({
     setToastActive(true);
   };
   const dismissToast = () => setToastActive(false);
-
   useEffect(() => {
     if (royalty) {
       setNewRoyality(royalty.Royality);
@@ -133,12 +133,32 @@ export default function EditRoyaltyModal({
         const localISOTime = new Date(dt.getTime() - tzOffset)
           .toISOString()
           .slice(0, 16);
+
         setExpiry(localISOTime);
+        setHasExpiry(true);
       } else {
         setExpiry("");
+        setHasExpiry(false);
       }
     }
   }, [royalty]);
+
+  // useEffect(() => {
+  //   if (royalty) {
+  //     setNewRoyality(royalty.Royality);
+
+  //     if (royalty.expiry) {
+  //       const dt = new Date(royalty.expiry);
+  //       const tzOffset = dt.getTimezoneOffset() * 60000;
+  //       const localISOTime = new Date(dt.getTime() - tzOffset)
+  //         .toISOString()
+  //         .slice(0, 16);
+  //       setExpiry(localISOTime);
+  //     } else {
+  //       setExpiry("");
+  //     }
+  //   }
+  // }, [royalty]);
 
   if (!royalty) return null;
 
@@ -161,7 +181,11 @@ export default function EditRoyaltyModal({
       return;
     }
 
-    const formattedExpiry = expiry ? new Date(expiry).toISOString() : undefined;
+    // const formattedExpiry = hasExpiry ? new Date(expiry).toISOString() : null;
+    const formattedExpiry =
+      hasExpiry && expiry && !isNaN(new Date(expiry).getTime())
+        ? new Date(expiry).toISOString()
+        : null;
 
     if (
       newRoyality === royalty.Royality &&
@@ -202,13 +226,47 @@ export default function EditRoyaltyModal({
               step={0.01}
               autoComplete="off"
             />
-            <TextField
-              label="Expiry Date & Time"
-              type="datetime-local"
-              value={expiry}
-              onChange={(value) => setExpiry(value)}
-              autoComplete="off"
-            />
+            <label
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={hasExpiry}
+                onChange={(e) => {
+                  const checked = e.target.checked;
+                  setHasExpiry(checked);
+
+                  if (checked && !expiry) {
+                    const now = new Date();
+                    const tzOffset = now.getTimezoneOffset() * 60000;
+                    const local = new Date(now.getTime() - tzOffset)
+                      .toISOString()
+                      .slice(0, 16);
+
+                    setExpiry(local);
+                  }
+
+                  if (!checked) {
+                    setExpiry("");
+                  }
+                }}
+              />
+              Set expiry date
+            </label>
+            {hasExpiry && (
+              <TextField
+                label="Expiry Date & Time"
+                type="datetime-local"
+                value={expiry}
+                onChange={(value) => setExpiry(value)}
+                autoComplete="off"
+              />
+            )}
+
             {/* <div
               style={{ display: "flex", gap: "8px", alignItems: "flex-end" }}
             >

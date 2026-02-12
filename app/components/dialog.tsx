@@ -8,6 +8,7 @@ const DeleteConfirmationModal: React.FC<DeleteConfirmationModalProps> = ({
   onClose,
   onConfirm,
   loading = false,
+  disabled = false,
   title = "Delete item?",
   message = "Are you sure you want to delete this item? This action cannot be undone.",
   confirmText = "Delete",
@@ -45,6 +46,7 @@ const DeleteConfirmationModal: React.FC<DeleteConfirmationModalProps> = ({
                 tone={actionType === "switchOn" ? "success" : "critical"}
                 variant="secondary"
                 loading={loading}
+                disabled={disabled}
                 onClick={onConfirm}
               >
                 {confirmText}
