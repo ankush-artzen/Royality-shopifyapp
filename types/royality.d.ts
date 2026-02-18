@@ -44,6 +44,7 @@ interface RoyaltyOrder {
   convertedCurrencyAmountRoyality: number;
   lineItem: LineItem[];
   transactions?: Transaction[];
+  history?: any[];
 }
 
 interface OrderModalProps {
@@ -193,8 +194,7 @@ interface EditRoyaltyModalProps {
   onClose: () => void;
   onUpdate: (
     id: string,
-    updates: { Royality?: number; expiry?: string | null;
-    },
+    updates: { Royality?: number; expiry?: string | null },
   ) => void;
 }
 interface PaginationProps {

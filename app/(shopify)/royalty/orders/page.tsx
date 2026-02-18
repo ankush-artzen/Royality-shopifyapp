@@ -80,6 +80,7 @@ export default function RoyaltiesPage() {
 
   const openOrderModal = async (order: RoyaltyOrder) => {
     if (!shop) return;
+    console.log("orderss--------",order)
 
     setSelectedOrder({ ...order, transactions: [] });
     setModalActive(true);

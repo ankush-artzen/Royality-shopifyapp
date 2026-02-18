@@ -1,4 +1,4 @@
-# 🛍️ Shopify App Template – Next.js App Router
+# 🛍️ Shopify App Template – Next.js App Router 
 
 This template is built for creating high-performance Shopify Embedded Apps using the Next.js App Router and TypeScript. It supports flexible database integration and provides all the necessary tooling for fast local development, smooth deployment, and Shopify ecosystem compatibility.
 

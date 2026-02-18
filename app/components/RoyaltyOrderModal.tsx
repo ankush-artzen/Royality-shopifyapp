@@ -54,6 +54,33 @@ const OrderModal: React.FC<OrderModalProps> = ({
 
   const transactions = order.transactions || [];
 
+  function checkStatus(histories: any, productId: string) {
+    if (!histories?.length) {
+      return (
+        <Text as="span" tone="magic">
+          {"No info"}
+        </Text>
+      );
+    }
+    console.log("histories------------", histories);
+    const history = histories.find(
+      (h: { productId: string }) => h.productId === productId,
+    );
+    if (history) {
+      return (
+        <Text
+          as="span"
+          tone={
+            history?.status == "enabled" && !history?.expiry
+              ? "success"
+              : "critical"
+          }
+          fontWeight="semibold"
+        >{`Product ${history?.status} during order`}</Text>
+      );
+    }
+  }
+
   return (
     <Modal
       open={active}
@@ -218,6 +245,15 @@ const OrderModal: React.FC<OrderModalProps> = ({
                                     ? v.royaltyPercentage.toFixed(2) + "%"
                                     : "-"}
                                 </Text>
+                                <Text
+                                  as="span"
+                                  tone="subdued"
+                                  fontWeight="semibold"
+                                >
+                                  Product Status or Expiry:
+                                </Text>
+
+                                {checkStatus(order?.history, product.productId)}
                               </div>
 
                               {/* Divider between variants */}

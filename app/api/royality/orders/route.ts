@@ -47,6 +47,7 @@ export async function GET(req: NextRequest) {
         calculatedRoyaltyAmount: true,
         convertedCurrencyAmountRoyality: true,
         lineItem: true,
+        history:true
       },
     });
 
